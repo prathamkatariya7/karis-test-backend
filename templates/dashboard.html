@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-ARIS Test Backend — Control Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">⚡</div>
+                <div>
+                    <h1>K-ARIS Test Backend</h1>
+                    <p class="subtitle">Vehicle Simulation Control Dashboard</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="status-pill" id="serverStatus">
+                    <span class="dot green"></span> Server Online
+                </div>
+                <div class="status-pill" id="clientCount">
+                    <span class="dot blue"></span> <span id="wsCount">0</span> WS Clients
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Panel 1: Simulator Mode -->
+            <div class="panel">
+                <h2>🎮 Simulator Mode</h2>
+                <div class="mode-buttons">
+                    <button class="mode-btn" data-mode="parked" onclick="setMode('parked')">
+                        <span class="mode-icon">🅿️</span> Parked
+                    </button>
+                    <button class="mode-btn active" data-mode="parked" onclick="setMode('riding')">
+                        <span class="mode-icon">🏍️</span> Riding
+                    </button>
+                    <button class="mode-btn" data-mode="charging" onclick="setMode('charging')">
+                        <span class="mode-icon">🔋</span> Charging
+                    </button>
+                    <button class="mode-btn danger" data-mode="fault" onclick="setMode('fault')">
+                        <span class="mode-icon">⚠️</span> Fault
+                    </button>
+                </div>
+                <div class="current-mode">
+                    Current: <strong id="currentMode">parked</strong>
+                </div>
+            </div>
+
+            <!-- Panel 2: Telemetry Controls -->
+            <div class="panel">
+                <h2>📊 Telemetry Controls</h2>
+                <div class="slider-group">
+                    <label>Speed: <strong id="speedVal">0</strong> km/h</label>
+                    <input type="range" min="0" max="100" value="0" id="speedSlider" oninput="updateSlider('speed', this.value)">
+                </div>
+                <div class="slider-group">
+                    <label>SOC: <strong id="socVal">78.5</strong>%</label>
+                    <input type="range" min="0" max="100" value="78" id="socSlider" oninput="updateSlider('soc', this.value)">
+                </div>
+                <div class="slider-group">
+                    <label>DTE: <strong id="dteVal">94</strong> km</label>
+                    <input type="range" min="0" max="150" value="94" id="dteSlider" oninput="updateSlider('dte', this.value)">
+                </div>
+                <div class="select-group">
+                    <label>Drive Mode:</label>
+                    <select id="driveModeSelect" onchange="updateDriveMode(this.value)">
+                        <option value="1">Drive</option>
+                        <option value="2">Sports</option>
+                        <option value="3">Boost</option>
+                        <option value="4" selected>Park</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Panel 3: Control Toggles -->
+            <div class="panel">
+                <h2>🎛️ Vehicle Controls</h2>
+                <div class="toggle-grid">
+                    <div class="toggle-item">
+                        <span>Power</span>
+                        <label class="switch"><input type="checkbox" id="togglePower" onchange="toggleControl('power', this.checked)"><span class="slider-toggle"></span></label>
+                    </div>
+                    <div class="toggle-item">
+                        <span>Headlights</span>
+                        <label class="switch"><input type="checkbox" id="toggleHeadlights" onchange="toggleControl('headlights', this.checked)"><span class="slider-toggle"></span></label>
+                    </div>
+                    <div class="toggle-item">
+                        <span>Hazard</span>
+                        <label class="switch"><input type="checkbox" id="toggleHazard" onchange="toggleControl('hazard', this.checked)"><span class="slider-toggle"></span></label>
+                    </div>
+                    <div class="toggle-item">
+                        <span>Lock</span>
+                        <label class="switch"><input type="checkbox" id="toggleLock" checked onchange="toggleControl('lock', this.checked)"><span class="slider-toggle"></span></label>
+                    </div>
+                    <div class="toggle-item">
+                        <span>Seat Lock</span>
+                        <label class="switch"><input type="checkbox" id="toggleSeatLock" checked onchange="toggleControl('seat_lock', this.checked)"><span class="slider-toggle"></span></label>
+                    </div>
+                    <div class="toggle-item">
+                        <span>Horn</span>
+                        <label class="switch"><input type="checkbox" id="toggleHorn" onchange="toggleControl('horn', this.checked)"><span class="slider-toggle"></span></label>
+                    </div>
+                    <div class="toggle-item">
+                        <span>Immobilizer</span>
+                        <label class="switch"><input type="checkbox" id="toggleImmobilizer" onchange="toggleControl('immobilizer', this.checked)"><span class="slider-toggle"></span></label>
+                    </div>
+                    <div class="toggle-item">
+                        <span>Charging</span>
+                        <label class="switch"><input type="checkbox" id="toggleCharging" onchange="toggleControl('charging_connected', this.checked)"><span class="slider-toggle"></span></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 4: Alert Injection -->
+            <div class="panel">
+                <h2>🚨 Alert Injection</h2>
+                <div class="form-row">
+                    <select id="alertType">
+                        <option value="over_speed">Over Speed</option>
+                        <option value="low_soc">Low SOC</option>
+                        <option value="thermal_runaway">Thermal Runaway</option>
+                        <option value="low_tyre_pressure">Low Tyre Pressure</option>
+                        <option value="bms_fault">BMS Fault</option>
+                        <option value="motor_fault">Motor Fault</option>
+                        <option value="controller_fault">Controller Fault</option>
+                        <option value="geofence_breach">Geofence Breach</option>
+                        <option value="maintenance_due">Maintenance Due</option>
+                        <option value="charging_complete">Charging Complete</option>
+                    </select>
+                    <select id="alertSeverity">
+                        <option value="CRITICAL">CRITICAL</option>
+                        <option value="WARNING" selected>WARNING</option>
+                        <option value="INFO">INFO</option>
+                    </select>
+                </div>
+                <button class="btn btn-danger" onclick="injectAlert()">⚡ Push Alert via WebSocket</button>
+                <div id="alertLog" class="log-area"></div>
+            </div>
+
+            <!-- Panel 5: Fault Injection -->
+            <div class="panel">
+                <h2>🔧 Fault Injection</h2>
+                <div class="fault-grid">
+                    <button class="fault-btn" onclick="injectFault('HOCF', 'Hall/Current Fault')">HOCF</button>
+                    <button class="fault-btn" onclick="injectFault('CCF', 'CAN Comm Fault')">CCF</button>
+                    <button class="fault-btn" onclick="injectFault('OTF', 'Over Temp Fault')">OTF</button>
+                    <button class="fault-btn" onclick="injectFault('MOS', 'Motor Over Speed')">MOS</button>
+                    <button class="fault-btn" onclick="injectFault('SWOV', 'SW Overvoltage')">SWOV</button>
+                    <button class="fault-btn" onclick="injectFault('SWOC', 'SW Overcurrent')">SWOC</button>
+                    <button class="fault-btn" onclick="injectFault('GDR', 'Gate Driver Fault')">GDR</button>
+                    <button class="fault-btn" onclick="injectFault('ED', 'Encoder Disconnect')">ED</button>
+                </div>
+                <div class="form-row" style="margin-top:10px">
+                    <h3 style="margin:0;color:var(--text-secondary)">BMS Fault Flags</h3>
+                </div>
+                <div class="toggle-grid mini">
+                    <div class="toggle-item"><span>TRE</span><label class="switch sm"><input type="checkbox" onchange="setBmsFault('TRE', this.checked)"><span class="slider-toggle"></span></label></div>
+                    <div class="toggle-item"><span>EOV</span><label class="switch sm"><input type="checkbox" onchange="setBmsFault('EOV', this.checked)"><span class="slider-toggle"></span></label></div>
+                    <div class="toggle-item"><span>EUV</span><label class="switch sm"><input type="checkbox" onchange="setBmsFault('EUV', this.checked)"><span class="slider-toggle"></span></label></div>
+                    <div class="toggle-item"><span>EOT</span><label class="switch sm"><input type="checkbox" onchange="setBmsFault('EOT', this.checked)"><span class="slider-toggle"></span></label></div>
+                </div>
+            </div>
+
+            <!-- Panel 6: Live Telemetry Monitor -->
+            <div class="panel panel-wide">
+                <h2>📡 Live Telemetry</h2>
+                <div class="telemetry-grid" id="telemetryGrid">
+                    <div class="telem-card"><div class="telem-label">Speed</div><div class="telem-value" id="t_speed">0</div><div class="telem-unit">km/h</div></div>
+                    <div class="telem-card"><div class="telem-label">SOC</div><div class="telem-value" id="t_soc">78.5</div><div class="telem-unit">%</div></div>
+                    <div class="telem-card"><div class="telem-label">DTE</div><div class="telem-value" id="t_dte">94</div><div class="telem-unit">km</div></div>
+                    <div class="telem-card"><div class="telem-label">RPM</div><div class="telem-value" id="t_rpm">0</div><div class="telem-unit">rpm</div></div>
+                    <div class="telem-card"><div class="telem-label">Motor °C</div><div class="telem-value" id="t_mt">30</div><div class="telem-unit">°C</div></div>
+                    <div class="telem-card"><div class="telem-label">Ctrl °C</div><div class="telem-value" id="t_ct">32</div><div class="telem-unit">°C</div></div>
+                    <div class="telem-card"><div class="telem-label">Pack V</div><div class="telem-value" id="t_pv">51.2</div><div class="telem-unit">V</div></div>
+                    <div class="telem-card"><div class="telem-label">Pack A</div><div class="telem-value" id="t_pc">0.0</div><div class="telem-unit">A</div></div>
+                    <div class="telem-card"><div class="telem-label">Bat °C</div><div class="telem-value" id="t_bt">28.5</div><div class="telem-unit">°C</div></div>
+                    <div class="telem-card"><div class="telem-label">Odometer</div><div class="telem-value" id="t_od">15234</div><div class="telem-unit">km</div></div>
+                    <div class="telem-card"><div class="telem-label">Lat</div><div class="telem-value" id="t_lat">18.5204</div><div class="telem-unit">°</div></div>
+                    <div class="telem-card"><div class="telem-label">Lng</div><div class="telem-value" id="t_lng">73.8567</div><div class="telem-unit">°</div></div>
+                    <div class="telem-card"><div class="telem-label">F.Tyre</div><div class="telem-value" id="t_ft">30</div><div class="telem-unit">PSI</div></div>
+                    <div class="telem-card"><div class="telem-label">R.Tyre</div><div class="telem-value" id="t_rt">32</div><div class="telem-unit">PSI</div></div>
+                    <div class="telem-card"><div class="telem-label">Throttle</div><div class="telem-value" id="t_tcp">0</div><div class="telem-unit">%</div></div>
+                    <div class="telem-card"><div class="telem-label">Mode</div><div class="telem-value" id="t_vm">PARK</div><div class="telem-unit"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="/static/dashboard.js"></script>
+</body>
+</html>
